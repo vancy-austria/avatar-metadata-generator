@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Avatar Metadata Generator</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Avatar Metadata Generator</p>
+        <h1>Link avatar layers and export JSON</h1>
+      </div>
+      <div class="header-actions">
+        <label class="import-button">
+          Load JSON
+          <input id="importJson" type="file" accept="application/json,.json" />
+        </label>
+        <button id="downloadJson" class="primary" type="button" disabled>Download JSON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel controls-panel" aria-labelledby="inputsTitle">
+        <div class="section-heading">
+          <h2 id="inputsTitle">Layer folders</h2>
+          <button id="addLayer" type="button">+ Layer</button>
+        </div>
+        <p class="hint">
+          Choose one large-avatar folder and one pixel-character folder for each layer.
+        </p>
+
+        <div id="layers" class="layers"></div>
+      </section>
+
+      <section class="panel preview-panel" aria-labelledby="previewTitle">
+        <div class="section-heading">
+          <h2 id="previewTitle">Preview</h2>
+          <div class="preview-actions">
+            <button id="randomize" type="button" disabled>Randomize</button>
+            <button id="resetLinks" type="button" disabled>Auto-link</button>
+          </div>
+        </div>
+
+        <div class="preview-grid">
+          <article class="preview-card">
+            <h3>Large avatar</h3>
+            <div id="avatarPreview" class="sprite-preview" aria-label="Large avatar preview"></div>
+          </article>
+          <article class="preview-card pixel">
+            <h3>Pixel character</h3>
+            <div id="pixelPreview" class="sprite-preview" aria-label="Pixel character preview"></div>
+          </article>
+        </div>
+
+        <div class="section-heading metadata-heading">
+          <h2>Metadata</h2>
+          <button id="copyJson" type="button" disabled>Copy</button>
+        </div>
+        <pre id="jsonOutput" class="json-output">{}</pre>
+      </section>
+    </main>
+
+    <template id="layerTemplate">
+      <article class="layer-row">
+        <div class="layer-title-row">
+          <label>
+            Layer name
+            <input class="layer-name" type="text" value="" />
+          </label>
+          <button class="remove-layer" type="button" title="Remove layer">Remove</button>
+        </div>
+
+        <div class="folder-grid">
+          <label>
+            Avatar folder
+            <input class="avatar-folder" type="file" accept="image/png,image/jpeg,image/webp" webkitdirectory multiple />
+          </label>
+          <label>
+            Pixel folder
+            <input class="pixel-folder" type="file" accept="image/png,image/jpeg,image/webp" webkitdirectory multiple />
+          </label>
+        </div>
+
+        <div class="choice-grid preview-choice-grid">
+          <label>
+            Avatar variant
+            <select class="avatar-choice"></select>
+          </label>
+        </div>
+
+        <div class="match-header">
+          <span>Avatar layer</span>
+          <span>Pixel layer</span>
+        </div>
+        <div class="matches"></div>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
