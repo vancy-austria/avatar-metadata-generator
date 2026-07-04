@@ -158,6 +158,8 @@ h3 {
 }
 
 .layer-row {
+  max-height: 650px;
+  overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.85rem;
@@ -173,6 +175,7 @@ label {
 }
 
 input[type="text"],
+input[type="search"],
 select {
   width: 100%;
   min-width: 0;
@@ -206,7 +209,7 @@ input[type="file"] {
 
 .match-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 88px;
   gap: 0.5rem;
   margin-top: 1rem;
   color: var(--muted);
@@ -224,12 +227,17 @@ input[type="file"] {
 .match-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 88px;
   gap: 0.5rem;
   align-items: center;
   border-radius: 8px;
   background: var(--soft);
   padding: 0.55rem;
+}
+
+.match-row.is-selected {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: #dfeaff;
 }
 
 .match-row span {
@@ -263,9 +271,44 @@ input[type="file"] {
   padding: 0.5rem;
 }
 
-.match-row:hover .hover-preview,
-.match-row:focus-within .hover-preview {
+.row-preview:hover .hover-preview,
+.row-preview:focus .hover-preview {
   display: grid;
+}
+
+.searchable-select {
+  min-width: 300px;
+}
+
+.searchable-select input {
+  width: 100%;
+}
+
+.row-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 34px);
+  gap: 4px;
+  padding: 4px;
+  background: #fff;
+}
+
+.row-preview > img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #f6f7f9;
+}
+
+.row-preview > .pixel-thumb {
+  image-rendering: pixelated;
+}
+
+.row-preview .hover-preview {
+  top: calc(100% + 0.35rem);
+  left: auto;
+  right: 0;
 }
 
 .hover-preview figure {

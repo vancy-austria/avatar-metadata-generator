@@ -317,6 +317,53 @@ function renderOptions(select, files, selectedValue, emptyLabel) {
     : "";
 }
 
+function createSearchableSelect(files, selectedValue, emptyLabel, onChange) {
+  const wrapper = document.createElement("div");
+  const input = document.createElement("input");
+  const list = document.createElement("datalist");
+  const listId = `variants-${crypto.randomUUID()}`;
+
+  wrapper.className = "searchable-select";
+  input.type = "search";
+  input.placeholder = emptyLabel;
+  input.value = selectedValue;
+  input.setAttribute("list", listId);
+  input.setAttribute("autocomplete", "off");
+  list.id = listId;
+
+  files.forEach((entry) => {
+    const option = document.createElement("option");
+    option.value = entry.variantId;
+    list.append(option);
+  });
+
+  if (selectedValue && !files.some((entry) => entry.variantId === selectedValue)) {
+    const option = document.createElement("option");
+    option.value = selectedValue;
+    option.label = "From JSON";
+    list.append(option);
+  }
+
+  const commit = () => {
+    const value = input.value.trim();
+    if (value === "" || files.some((entry) => entry.variantId === value) || value === selectedValue) {
+      onChange(value);
+    } else {
+      input.value = selectedValue;
+    }
+  };
+  input.addEventListener("change", commit);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      input.blur();
+    }
+  });
+
+  wrapper.append(input, list);
+  return wrapper;
+}
+
 /**
  * Build the hover card shown for each mapping row. It displays the large-avatar
  * image and pixel-character image side by side when real files are available.
@@ -351,18 +398,54 @@ function createHoverPreview(avatarEntry, pixelEntry) {
   return preview;
 }
 
+function createRowPreview(layer, avatarEntry, pixelEntry) {
+  const wrapper = document.createElement("button");
+  wrapper.type = "button";
+  wrapper.className = "row-preview";
+  wrapper.title = "Use this variant in the main preview";
+  wrapper.setAttribute("aria-label", `Preview ${avatarEntry.variantId}`);
+  wrapper.setAttribute("aria-pressed", String(layer.selectedAvatar === avatarEntry.variantId));
+
+  [avatarEntry, pixelEntry].forEach((entry, index) => {
+    const img = document.createElement("img");
+    if (entry?.previewUrl) {
+      img.src = entry.previewUrl;
+      img.alt = entry.variantId;
+    } else {
+      img.alt = index ? "No linked pixel image" : "Avatar image not loaded";
+    }
+    if (index) img.className = "pixel-thumb";
+    wrapper.append(img);
+  });
+
+  wrapper.append(createHoverPreview(avatarEntry, pixelEntry));
+  wrapper.addEventListener("click", () => {
+    layer.selectedAvatar = avatarEntry.variantId;
+    renderPreviews();
+    updateSelectedRows();
+  });
+  return wrapper;
+}
+
+function updateSelectedRows() {
+  elements.layers.querySelectorAll(".match-row").forEach((row) => {
+    const layer = state.layers.find((entry) => entry.id === row.dataset.layerId);
+    const selected = layer?.selectedAvatar === row.dataset.avatarVariant;
+    row.classList.toggle("is-selected", selected);
+    row.querySelector(".row-preview")?.setAttribute("aria-pressed", String(selected));
+  });
+}
+
 /**
  * Create the per-row pixel selector. This is the important mapping control:
  * every avatar variant row writes to layer.links[avatarVariant].
  */
 function createPixelSelect(layer, avatarEntry) {
-  const select = document.createElement("select");
-  renderOptions(select, layer.pixelFiles, layer.links[avatarEntry.variantId] || "", "Not linked");
-  select.addEventListener("change", () => {
-    layer.links[avatarEntry.variantId] = select.value;
-    render();
+  const selectedValue = layer.links[avatarEntry.variantId] || "";
+  return createSearchableSelect(layer.pixelFiles, selectedValue, "Search pixel variant", (value) => {
+    layer.links[avatarEntry.variantId] = value;
+    renderPreservingScroll();
   });
-  return select;
 }
 
 /**
@@ -437,7 +520,16 @@ function renderLayers() {
     nameInput.value = layer.name;
     remove.disabled = state.layers.length === 1;
 
-    renderOptions(avatarChoice, layer.avatarFiles, layer.selectedAvatar, "No avatar files");
+    const avatarSearch = createSearchableSelect(
+      layer.avatarFiles,
+      layer.selectedAvatar,
+      "Search avatar variant",
+      (value) => {
+        layer.selectedAvatar = value;
+        renderPreservingScroll();
+      }
+    );
+    avatarChoice.replaceWith(avatarSearch);
 
     getLayerAvatarEntries(layer).forEach((avatarEntry) => {
       const pixelId = layer.links[avatarEntry.variantId] || "";
@@ -448,13 +540,16 @@ function renderLayers() {
       const pixelCell = document.createElement("div");
 
       match.className = "match-row";
+      match.dataset.layerId = layer.id;
+      match.dataset.avatarVariant = avatarEntry.variantId;
+      match.classList.toggle("is-selected", layer.selectedAvatar === avatarEntry.variantId);
       avatarCell.className = "thumb-target";
       pixelCell.className = "thumb-target";
       avatarLabel.title = avatarEntry.path;
       avatarLabel.textContent = avatarEntry.variantId;
       pixelCell.append(createPixelSelect(layer, avatarEntry));
       avatarCell.append(avatarLabel);
-      match.append(avatarCell, pixelCell, createHoverPreview(avatarEntry, pixelEntry));
+      match.append(avatarCell, pixelCell, createRowPreview(layer, avatarEntry, pixelEntry));
       matches.append(match);
     });
 
@@ -490,11 +585,6 @@ function renderLayers() {
       render();
     });
 
-    avatarChoice.addEventListener("change", () => {
-      layer.selectedAvatar = avatarChoice.value;
-      render();
-    });
-
     remove.addEventListener("click", () => {
       revokeUrls(layer.avatarFiles);
       revokeUrls(layer.pixelFiles);
@@ -514,6 +604,24 @@ function render() {
   renderLayers();
   renderPreviews();
   renderJson();
+}
+
+function renderPreservingScroll() {
+  const pageX = window.scrollX;
+  const pageY = window.scrollY;
+  const layerScroll = new Map(
+    Array.from(elements.layers.querySelectorAll(".layer-row"), (row) => [
+      row.dataset.layerId,
+      row.scrollTop
+    ])
+  );
+
+  render();
+
+  elements.layers.querySelectorAll(".layer-row").forEach((row) => {
+    row.scrollTop = layerScroll.get(row.dataset.layerId) || 0;
+  });
+  window.scrollTo(pageX, pageY);
 }
 
 /**
